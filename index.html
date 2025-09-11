@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enhanced Typing Game</title>
+<style>
+* { box-sizing: border-box; }
+
+body { 
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex; 
+  justify-content: center; 
+  align-items: center; 
+  min-height: 100vh; 
+  margin: 0; 
+  padding: 20px;
+}
+
+.game-container { 
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  padding: 30px; 
+  border-radius: 20px; 
+  text-align: center; 
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2); 
+  width: 100%;
+  max-width: 600px;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+h2 { 
+  color: #333; 
+  margin-bottom: 20px; 
+  font-size: 2.5em;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+}
+
+.settings { 
+  display: flex; 
+  justify-content: center; 
+  gap: 20px; 
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.setting-group label {
+  font-weight: 600;
+  color: #555;
+  font-size: 0.9em;
+}
+
+#word { 
+  font-size: 2.5em; 
+  margin: 30px 0; 
+  font-weight: bold; 
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+}
+
+.word-correct { color: #28a745 !important; }
+.word-wrong { color: #dc3545 !important; animation: shake 0.5s; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.correct-feedback { animation: pulse 0.3s; }
+
+#input-container {
+  position: relative;
+  margin: 20px 0;
+}
+
+input { 
+  padding: 15px 20px; 
+  font-size: 20px; 
+  width: 100%; 
+  text-align: center; 
+  border: 3px solid #ddd;
+  border-radius: 15px;
+  outline: none;
+  transition: all 0.3s ease;
+  background: rgba(255,255,255,0.9);
+}
+
+input:focus { 
+  border-color: #667eea; 
+  box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+  transform: scale(1.02);
+}
+
+input.correct { border-color: #28a745; }
+input.wrong { border-color: #dc3545; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.stat-item {
+  background: rgba(102, 126, 234, 0.1);
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(102, 126, 234, 0.2);
+}
+
+.stat-value {
+  font-size: 1.5em;
+  font-weight: bold;
+  color: #667eea;
+  display: block;
+}
+
+.stat-label {
+  font-size: 0.9em;
+  color: #666;
+  margin-top: 5px;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+button, select { 
+  padding: 12px 20px; 
+  cursor: pointer; 
+  border: none; 
+  border-radius: 10px; 
+  background: linear-gradient(45deg, #667eea, #764ba2);
+  color: white; 
+  font-size: 16px; 
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+button:hover, select:hover { 
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+select { 
+  background: linear-gradient(45deg, #28a745, #20c997);
+  box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+}
+
+select:hover {
+  box-shadow: 0 6px 20px rgba(40, 167, 69, 0.6);
+}
+
+#toggle-sound { 
+  background: linear-gradient(45deg, #ffc107, #fd7e14);
+  box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4);
+}
+
+#toggle-sound:hover {
+  box-shadow: 0 6px 20px rgba(255, 193, 7, 0.6);
+}
+
+#play-again { 
+  display: none; 
+  background: linear-gradient(45deg, #dc3545, #e83e8c);
+  box-shadow: 0 4px 15px rgba(220, 53, 69, 0.4);
+}
+
+#play-again:hover {
+  box-shadow: 0 6px 20px rgba(220, 53, 69, 0.6);
+}
+
+#coop-scores {
+  background: rgba(40, 167, 69, 0.1);
+  padding: 15px;
+  border-radius: 10px;
+  margin: 15px 0;
+  border: 2px solid rgba(40, 167, 69, 0.3);
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: rgba(102, 126, 234, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 15px 0;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(45deg, #667eea, #764ba2);
+  width: 0%;
+  transition: width 0.5s ease;
+}
+
+.leaderboard {
+  background: rgba(255, 215, 0, 0.1);
+  border: 2px solid rgba(255, 215, 0, 0.3);
+  border-radius: 10px;
+  padding: 15px;
+  margin: 15px 0;
+  display: none;
+}
+
+.leaderboard h4 {
+  margin: 0 0 10px 0;
+  color: #b8860b;
+}
+
+@media (max-width: 600px) {
+  .game-container { padding: 20px; }
+  #word { font-size: 2em; }
+  input { font-size: 18px; }
+  .settings { flex-direction: column; gap: 10px; }
+  .controls { flex-direction: column; }
+}
+
+.typing-indicator {
+  position: absolute;
+  bottom: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8em;
+  color: #666;
+}
+
+.streak-indicator {
+  position: absolute;
+  top: -40px;
+  right: 0;
+  background: linear-gradient(45deg, #ff6b6b, #ffa500);
+  color: white;
+  padding: 5px 10px;
+  border-radius: 15px;
+  font-size: 0.8em;
+  font-weight: bold;
+  display: none;
+}
+</style>
+</head>
+<body>
+<div class="game-container">
+<h2>Enhanced Typing Game 🎯</h2>
+
+<div class="settings">
+  <div class="setting-group">
+    <label for="difficulty">Difficulty</label>
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="hard">Hard</option>
+      <option value="expert">Expert</option>
+    </select>
+  </div>
+  
+  <div class="setting-group">
+    <label for="mode">Game Mode</label>
+    <select id="mode">
+      <option value="solo" selected>Solo</option>
+      <option value="coop">Co-op</option>
+      <option value="time-attack">Time Attack</option>
+    </select>
+  </div>
+  
+  <div class="setting-group">
+    <label for="rounds">Rounds</label>
+    <select id="rounds">
+      <option value="5" selected>5 Rounds</option>
+      <option value="10">10 Rounds</option>
+      <option value="15">15 Rounds</option>
+      <option value="20">20 Rounds</option>
+    </select>
+  </div>
+</div>
+
+<div class="progress-bar">
+  <div class="progress-fill" id="progress"></div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-item">
+    <span class="stat-value" id="round-display">1</span>
+    <div class="stat-label">Round</div>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" id="timer-display">0s</span>
+    <div class="stat-label">Time</div>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" id="streak-display">0</span>
+    <div class="stat-label">Streak</div>
+  </div>
+  <div class="stat-item" id="player-turn-stat" style="display: none;">
+    <span class="stat-value" id="current-player">1</span>
+    <div class="stat-label">Player</div>
+  </div>
+</div>
+
+<div id="input-container">
+  <div id="word"></div>
+  <div class="streak-indicator" id="streak-indicator">🔥 Streak: <span id="streak-count">0</span></div>
+  <input type="text" id="input" placeholder="Type the word..." disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+  <div class="typing-indicator" id="typing-indicator"></div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-item" id="solo-score" style="display: block;">
+    <span class="stat-value" id="score-display">0</span>
+    <div class="stat-label">Score</div>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" id="accuracy-display">100%</span>
+    <div class="stat-label">Accuracy</div>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" id="wpm-display">0</span>
+    <div class="stat-label">WPM</div>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" id="best-wpm-display">0</span>
+    <div class="stat-label">Best WPM</div>
+  </div>
+</div>
+
+<div id="coop-scores" style="display:none;">
+  <h4>🏆 Player Scores</h4>
+  <div style="display: flex; justify-content: space-around;">
+    <div>Player 1: <strong id="p1-score">0</strong></div>
+    <div>Player 2: <strong id="p2-score">0</strong></div>
+  </div>
+</div>
+
+<div class="leaderboard" id="leaderboard">
+  <h4>🏆 Session Best</h4>
+  <div id="leaderboard-content">No games completed yet</div>
+</div>
+
+<div class="controls">
+  <button id="toggle-sound">🔊 Sound: ON</button>
+  <button id="start-game">▶ Start Game</button>
+  <button id="pause-game" style="display: none;">⏸️ Pause</button>
+  <button id="play-again">🔁 Play Again</button>
+</div>
+</div>
+
+<script>
+// Enhanced word pools with expert level
+const wordPools = {
+  easy: ["Cat","Dog","Car","Bus","Tree","Book","Fish","Ball","Star","Cup",
+    "Sun","Pen","Hat","Bed","Map","Toy","Egg","Cow","Ant","Jar",
+    "Key","Bag","Rat","Fan","Net","Lip","Box","Web","Boy","Girl"],
+  medium: ["Apple","Banana","Orange","Mango","School","Friend","Family","Planet","Rocket","Coffee",
+    "Library","Laptop","Screen","Chair","Typing","Window","Bottle","Garden","Travel","Market",
+    "Teacher","Street","Camera","Basket","Music","Guitar","Letter","Button","River","Bridge"],
+  hard: ["Watermelon","Basketball","Elephant","Telephone","Dictionary","Philosophy","Technology","University","Celebration","Consequence",
+    "Astronaut","Microscope","Laboratory","Electricity","Environment","Adventure","Biology","Computer","Chocolate","Discovery",
+    "Electrician","Experiment","Government","Instrument","Journalist","Mathematics","Navigation","Opportunity","Psychology","Architecture"],
+  expert: ["Phenomenology","Transcendental","Metamorphosis","Ecclesiastical","Pneumonoultramicroscopicsilicovolcanoconiosis","Antidisestablishmentarianism","Supercalifragilisticexpialidocious","Pseudopseudohypoparathyroidism","Hippopotomonstrosesquippedaliophobia","Floccinaucinihilipilification",
+    "Honorificabilitudinitatibus","Thyroparathyroidectomized","Spectrophotofluorometrically","Immunoelectrophoresis","Radioimmunoelectrophoresis","Psychopharmacology","Neuropsychopharmacology","Tetraiodophenolphthalein","Hexakosioihexekontahexaphobia","Pneumonoultramicroscopicsilicovolcanoconiosis"]
+};
+
+// Game state
+let gameState = {
+  score: 0,
+  round: 1,
+  maxRounds: 5,
+  currentWord: "",
+  difficulty: "medium",
+  mode: "solo",
+  playerTurn: 1,
+  p1Score: 0,
+  p2Score: 0,
+  soundEnabled: true,
+  gameStarted: false,
+  gamePaused: false,
+  streak: 0,
+  bestStreak: 0,
+  totalTyped: 0,
+  correctTyped: 0,
+  roundStartTime: 0,
+  totalStartTime: 0,
+  pauseTime: 0,
+  bestWPM: 0,
+  sessionStats: []
+};
+
+// Timers
+let timerInterval, countdownInterval;
+
+// Audio (fallback to silent if external sounds fail)
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+const sounds = {
+  correct: null,
+  wrong: null,
+  finish: null
+};
+
+// Initialize audio
+function initAudio() {
+  // Create simple beep sounds using Web Audio API
+  sounds.correct = createBeep(800, 0.1);
+  sounds.wrong = createBeep(300, 0.2);
+  sounds.finish = createBeep(600, 0.5);
+}
+
+function createBeep(frequency, duration) {
+  return () => {
+    if (!gameState.soundEnabled) return;
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    oscillator.frequency.value = frequency;
+    oscillator.type = 'sine';
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+  };
+}
+
+// DOM elements
+const elements = {
+  word: document.getElementById("word"),
+  input: document.getElementById("input"),
+  scoreDisplay: document.getElementById("score-display"),
+  roundDisplay: document.getElementById("round-display"),
+  currentPlayer: document.getElementById("current-player"),
+  timerDisplay: document.getElementById("timer-display"),
+  accuracyDisplay: document.getElementById("accuracy-display"),
+  wpmDisplay: document.getElementById("wpm-display"),
+  bestWpmDisplay: document.getElementById("best-wpm-display"),
+  streakDisplay: document.getElementById("streak-display"),
+  streakIndicator: document.getElementById("streak-indicator"),
+  streakCount: document.getElementById("streak-count"),
+  progress: document.getElementById("progress"),
+  toggleSoundBtn: document.getElementById("toggle-sound"),
+  difficultySelect: document.getElementById("difficulty"),
+  modeSelect: document.getElementById("mode"),
+  roundsSelect: document.getElementById("rounds"),
+  coopScores: document.getElementById("coop-scores"),
+  soloScore: document.getElementById("solo-score"),
+  playerTurnStat: document.getElementById("player-turn-stat"),
+  p1Score: document.getElementById("p1-score"),
+  p2Score: document.getElementById("p2-score"),
+  playAgainBtn: document.getElementById("play-again"),
+  startBtn: document.getElementById("start-game"),
+  pauseBtn: document.getElementById("pause-game"),
+  leaderboard: document.getElementById("leaderboard"),
+  leaderboardContent: document.getElementById("leaderboard-content"),
+  typingIndicator: document.getElementById("typing-indicator")
+};
+
+// Utility functions
+function getRandomWord() {
+  const words = wordPools[gameState.difficulty];
+  let word;
+  do {
+    word = words[Math.floor(Math.random() * words.length)];
+  } while (word === gameState.currentWord && words.length > 1); // Avoid repeating same word
+  return word;
+}
+
+function updateProgress() {
+  const progress = (gameState.round - 1) / gameState.maxRounds * 100;
+  elements.progress.style.width = `${progress}%`;
+}
+
+function startTimer() {
+  gameState.roundStartTime = Date.now() - gameState.pauseTime;
+  elements.timerDisplay.textContent = '0s';
+  timerInterval = setInterval(() => {
+    if (gameState.gamePaused) return;
+    const elapsed = Math.floor((Date.now() - gameState.roundStartTime - gameState.pauseTime) / 1000);
+    elements.timerDisplay.textContent = `${elapsed}s`;
+  }, 100);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+}
+
+function updateStats() {
+  const totalTimeMinutes = (Date.now() - gameState.totalStartTime - gameState.pauseTime) / 60000;
+  const wpm = totalTimeMinutes > 0 ? Math.round(gameState.correctTyped / totalTimeMinutes) : 0;
+  const accuracy = gameState.totalTyped === 0 ? 100 : Math.round((gameState.correctTyped / gameState.totalTyped) * 100);
+  
+  elements.wpmDisplay.textContent = wpm;
+  elements.accuracyDisplay.textContent = `${accuracy}%`;
+  
+  if (wpm > gameState.bestWPM) {
+    gameState.bestWPM = wpm;
+    elements.bestWpmDisplay.textContent = wpm;
+    elements.bestWpmDisplay.parentElement.classList.add('correct-feedback');
+    setTimeout(() => elements.bestWpmDisplay.parentElement.classList.remove('correct-feedback'), 300);
+  }
+  
+  elements.streakDisplay.textContent = gameState.streak;
+  
+  if (gameState.streak > 0) {
+    elements.streakIndicator.style.display = 'block';
+    elements.streakCount.textContent = gameState.streak;
+  } else {
+    elements.streakIndicator.style.display = 'none';
+  }
+}
+
+function updateTypingIndicator() {
+  const typed = elements.input.value;
+  const target = gameState.currentWord;
+  
+  if (typed.length === 0) {
+    elements.typingIndicator.textContent = '';
+    return;
+  }
+  
+  const correct = target.slice(0, typed.length);
+  const isCorrect = typed === correct;
+  
+  if (isCorrect) {
+    elements.typingIndicator.textContent = `✓ ${typed.length}/${target.length} characters`;
+    elements.typingIndicator.style.color = '#28a745';
+    elements.input.className = 'correct';
+  } else {
+    elements.typingIndicator.textContent = `✗ Check your typing...`;
+    elements.typingIndicator.style.color = '#dc3545';
+    elements.input.className = 'wrong';
+  }
+}
+
+function startRound() {
+  if (gameState.round > gameState.maxRounds) {
+    endGame();
+    return;
+  }
+  
+  gameState.currentWord = getRandomWord();
+  elements.word.textContent = gameState.currentWord;
+  elements.input.value = "";
+  elements.input.className = "";
+  elements.typingIndicator.textContent = "";
+  elements.roundDisplay.textContent = gameState.round;
+  
+  updateProgress();
+  
+  if (gameState.mode === "coop") {
+    elements.currentPlayer.textContent = gameState.playerTurn;
+  }
+  
+  // Focus input for better UX
+  setTimeout(() => elements.input.focus(), 100);
+}
+
+function endGame() {
+  gameState.gameStarted = false;
+  elements.input.disabled = true;
+  stopTimer();
+  elements.playAgainBtn.style.display = "inline-block";
+  elements.startBtn.style.display = "none";
+  elements.pauseBtn.style.display = "none";
+  
+  if (gameState.soundEnabled && sounds.finish) sounds.finish();
+  
+  updateStats();
+  saveSessionStats();
+  updateLeaderboard();
+  
+  const totalTimeSec = Math.floor((Date.now() - gameState.totalStartTime - gameState.pauseTime) / 1000);
+  const finalWPM = elements.wpmDisplay.textContent;
+  const finalAccuracy = elements.accuracyDisplay.textContent;
+  
+  if (gameState.mode === "solo" || gameState.mode === "time-attack") {
+    elements.word.textContent = `🎉 Game Complete! Score: ${gameState.score} | Time: ${totalTimeSec}s | WPM: ${finalWPM}`;
+  } else {
+    const winner = gameState.p1Score === gameState.p2Score ? "It's a Tie!" : 
+                  (gameState.p1Score > gameState.p2Score ? "🏆 Player 1 Wins!" : "🏆 Player 2 Wins!");
+    elements.word.textContent = `🎉 Game Complete! ${winner} | Time: ${totalTimeSec}s`;
+  }
+  
+  elements.progress.style.width = '100%';
+}
+
+function saveSessionStats() {
+  const stats = {
+    mode: gameState.mode,
+    difficulty: gameState.difficulty,
+    rounds: gameState.maxRounds,
+    score: gameState.score,
+    wpm: parseInt(elements.wpmDisplay.textContent),
+    accuracy: parseInt(elements.accuracyDisplay.textContent),
+    time: Math.floor((Date.now() - gameState.totalStartTime - gameState.pauseTime) / 1000),
+    streak: gameState.bestStreak,
+    timestamp: new Date()
+  };
+  gameState.sessionStats.push(stats);
+}
+
+function updateLeaderboard() {
+  if (gameState.sessionStats.length === 0) return;
+  
+  const sortedStats = [...gameState.sessionStats].sort((a, b) => b.wpm - a.wpm);
+  const best = sortedStats[0];
+  
+  elements.leaderboardContent.innerHTML = `
+    <div>Best WPM: <strong>${best.wpm}</strong> (${best.difficulty}, ${best.accuracy}% accuracy)</div>
+    <div>Games Played: <strong>${gameState.sessionStats.length}</strong></div>
+  `;
+  elements.leaderboard.style.display = 'block';
+}
+
+function pauseGame() {
+  if (!gameState.gameStarted || gameState.round > gameState.maxRounds) return;
+  
+  gameState.gamePaused = !gameState.gamePaused;
+  
+  if (gameState.gamePaused) {
+    gameState.pauseStartTime = Date.now();
+    elements.input.disabled = true;
+    elements.word.textContent = "⏸️ Game Paused";
+    elements.pauseBtn.textContent = "▶️ Resume";
+  } else {
+    gameState.pauseTime += Date.now() - gameState.pauseStartTime;
+    elements.input.disabled = false;
+    elements.word.textContent = gameState.currentWord;
+    elements.pauseBtn.textContent = "⏸️ Pause";
+    elements.input.focus();
+  }
+}
+
+// Event handlers
+elements.input.addEventListener("input", () => {
+  if (gameState.gamePaused) return;
+  
+  gameState.totalTyped++;
+  updateTypingIndicator();
+  
+  if (elements.input.value.trim() === gameState.currentWord) {
+    // Correct word
+    gameState.correctTyped++;
+    gameState.streak++;
+    if (gameState.streak > gameState.bestStreak) {
+      gameState.bestStreak = gameState.streak;
+    }
+    
+    if (gameState.mode === "solo" || gameState.mode === "time-attack") {
+      gameState.score++;
+      elements.scoreDisplay.textContent = gameState.score;
+    } else {
+      if (gameState.playerTurn === 1) {
+        gameState.p1Score++;
+        elements.p1Score.textContent = gameState.p1Score;
+      } else {
+        gameState.p2Score++;
+        elements.p2Score.textContent = gameState.p2Score;
+      }
+      gameState.playerTurn = gameState.playerTurn === 1 ? 2 : 1;
+    }
+    
+    if (gameState.soundEnabled && sounds.correct) sounds.correct();
+    
+    // Visual feedback
+    elements.word.classList.add('correct-feedback');
+    setTimeout(() => elements.word.classList.remove('correct-feedback'), 300);
+    
+    gameState.round++;
+    updateStats();
+    startRound();
+    
+  } else if (!gameState.currentWord.startsWith(elements.input.value)) {
+    // Wrong character typed
+    if (gameState.soundEnabled && sounds.wrong) sounds.wrong();
+    gameState.streak = 0; // Reset streak on mistake
+    updateStats();
+    
+    // Visual feedback
+    elements.word.classList.add('word-wrong');
+    setTimeout(() => elements.word.classList.remove('word-wrong'), 500);
+  }
+});
+
+elements.toggleSoundBtn.addEventListener("click", () => {
+  gameState.soundEnabled = !gameState.soundEnabled;
+  elements.toggleSoundBtn.textContent = gameState.soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+});
+
+elements.difficultySelect.addEventListener("change", (e) => {
+  gameState.difficulty = e.target.value;
+  resetGame();
+});
+
+elements.modeSelect.addEventListener("change", (e) => {
+  gameState.mode = e.target.value;
+  resetGame();
+});
+
+elements.roundsSelect.addEventListener("change", (e) => {
+  gameState.maxRounds = parseInt(e.target.value);
+  resetGame();
+});
+
+elements.pauseBtn.addEventListener("click", pauseGame);
+
+elements.playAgainBtn.addEventListener("click", resetGame);
+
+elements.startBtn.addEventListener("click", () => {
+  if (!gameState.gameStarted) {
+    gameState.gameStarted = true;
+    elements.startBtn.style.display = "none";
+    elements.pauseBtn.style.display = "inline-block";
+    
+    let countdown = 3;
+    elements.word.textContent = `Starting in ${countdown}...`;
+    
+    countdownInterval = setInterval(() => {
+      countdown--;
+      if (countdown > 0) {
+        elements.word.textContent = `Starting in ${countdown}...`;
+      } else {
+        clearInterval(countdownInterval);
+        elements.input.disabled = false;
+        gameState.totalStartTime = Date.now();
+        gameState.pauseTime = 0;
+        startTimer();
+        startRound();
+      }
+    }, 1000);
+  }
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && gameState.gameStarted) {
+    pauseGame();
+  }
+});
+
+function resetGame() {
+  // Reset all game state
+  Object.assign(gameState, {
+    score: 0,
+    round: 1,
+    p1Score: 0,
+    p2Score: 0,
+    playerTurn: 1,
+    totalTyped: 0,
+    correctTyped: 0,
+    gameStarted: false,
+    gamePaused: false,
+    streak: 0,
+    pauseTime: 0
+  });
+  
+  elements.input.disabled = true;
+  elements.input.className = "";
+  elements.playAgainBtn.style.display = "none";
+  elements.startBtn.style.display = "inline-block";
+  elements.pauseBtn.style.display = "none";
+  
+  stopTimer();
+  clearInterval(countdownInterval);
+  
+  // Reset displays
+  elements.scoreDisplay.textContent = "0";
+  elements.p1Score.textContent = "0";
+  elements.p2Score.textContent = "0";
+  elements.roundDisplay.textContent = "1";
+  elements.currentPlayer.textContent = "1";
+  elements.timerDisplay.textContent = "0s";
+  elements.wpmDisplay.textContent = "0";
+  elements.accuracyDisplay.textContent = "100%";
+  elements.streakDisplay.textContent = "0";
+  elements.typingIndicator.textContent = "";
+  elements.streakIndicator.style.display = "none";
+  elements.progress.style.width = "0%";
+  
+  // Update UI based on mode
+  if (gameState.mode === "coop") {
+    elements.soloScore.style.display = "none";
+    elements.coopScores.style.display = "block";
+    elements.playerTurnStat.style.display = "block";
+  } else {
+    elements.soloScore.style.display = "block";
+    elements.coopScores.style.display = "none";
+    elements.playerTurnStat.style.display = "none";
+  }
+  
+  elements.word.textContent = "";
+  elements.input.value = "";
+}
+
+// Initialize game
+function initGame() {
+  initAudio();
+  resetGame();
+  
+  // Load best WPM from localStorage if available
+  const savedBestWPM = localStorage.getItem('typingGameBestWPM');
+  if (savedBestWPM) {
+    gameState.bestWPM = parseInt(savedBestWPM);
+    elements.bestWpmDisplay.textContent = gameState.bestWPM;
+  }
+}
+
+// Save best WPM to localStorage
+function saveBestWPM() {
+  localStorage.setItem('typingGameBestWPM', gameState.bestWPM.toString());
+}
+
+// Update the updateStats function to save best WPM
+const originalUpdateStats = updateStats;
+updateStats = function() {
+  originalUpdateStats.call(this);
+  if (gameState.bestWPM > parseInt(localStorage.getItem('typingGameBestWPM') || '0')) {
+    saveBestWPM();
+  }
+};
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', initGame);
+
+// Add service worker for offline functionality (optional enhancement)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Silently fail if no service worker available
+    });
+  });
+}
+</script>
+</body>
+</html>
